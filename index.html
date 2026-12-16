@@ -33,7 +33,6 @@ footer>*{pointer-events:auto}
 .pill:hover{color:var(--ink);background:rgba(255,255,255,.05)}
 .ico{display:flex;align-items:center;gap:1px;font:500 13px/1 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:var(--c);padding:6px 6px;border-radius:8px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08)}
 .ico svg{width:16px;height:16px;fill:none;stroke:var(--c);stroke-width:1.3;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 0 3px var(--c))}
-.ico b{font-weight:500;opacity:.6}
 .pill[aria-pressed=true]{background:rgba(255,255,255,.1);color:var(--ink)}
 .pill[aria-pressed=true] .ico{border-color:var(--c);background:rgba(255,255,255,.08)}
 @media(max-width:700px){.rail{left:0;right:0;top:auto;bottom:118px;transform:none;flex-direction:row;overflow-x:auto;border-radius:0;max-height:none;padding:6px 10px}.pill{flex:none}}
@@ -47,17 +46,9 @@ footer>*{pointer-events:auto}
 body.bare #show{opacity:.28;pointer-events:auto}
 body.bare #show:hover{opacity:.8}
 #toast{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);font:italic 400 20px var(--serif);color:var(--mute);opacity:0;transition:opacity .4s;pointer-events:none}
-#code{position:fixed;top:0;right:0;bottom:0;width:min(560px,94vw);background:linear-gradient(160deg,rgba(30,22,40,.72),rgba(10,8,16,.82));backdrop-filter:blur(18px) saturate(140%);-webkit-backdrop-filter:blur(18px) saturate(140%);border-left:1px solid var(--line);box-shadow:inset 1px 0 0 rgba(255,255,255,.12);transform:translateX(102%);transition:transform .45s;display:flex;flex-direction:column}
-#code.open{transform:none}
-#code .bar{display:flex;align-items:center;gap:8px;padding:12px 14px;border-bottom:1px solid var(--line)}
-#code .bar b{flex:1;font:italic 400 20px var(--serif)}
-#code .dots{display:flex;gap:6px}#code .dots span{width:11px;height:11px;border-radius:50%;background:#ff5f57}#code .dots span:nth-child(2){background:#febc2e}#code .dots span:nth-child(3){background:#28c840}
-#src{flex:1;margin:0;padding:16px 18px;overflow:auto;font:12.5px/1.6 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:#e9dfe6;white-space:pre}
-#src .caret{display:inline-block;width:7px;height:1.1em;background:var(--acc);vertical-align:text-bottom;animation:bl 1s steps(1) infinite}
-@keyframes bl{50%{opacity:0}}
 #load{position:fixed;inset:0;display:grid;place-items:center;color:var(--mute);font:italic 300 24px var(--serif);transition:opacity .8s;pointer-events:none}
 @media(max-width:600px){h1{font-size:32px}header{padding:14px}.tools .opt{display:none}}
-@media(prefers-reduced-motion:reduce){#cap,.ui,#code{transition:none}#src .caret{animation:none}}
+@media(prefers-reduced-motion:reduce){#cap,.ui{transition:none}}
 </style>
 </head>
 <body>
@@ -69,7 +60,6 @@ body.bare #show:hover{opacity:.8}
 <header class="ui">
   <h1>Flowers<small>by brooke</small></h1>
   <div class="tools">
-    <button class="btn" id="bCode">View code</button>
     <button class="btn" id="bReplay">Replay</button>
     <button class="btn opt" id="bFull">Fullscreen</button>
     <button class="btn" id="bHide" title="Shortcut: H">Hide controls</button>
@@ -87,10 +77,7 @@ body.bare #show:hover{opacity:.8}
 
 <button class="btn" id="show">Show controls</button>
 
-<aside id="code" aria-label="Source code for this flower">
-  <div class="bar"><div class="dots"><span></span><span></span><span></span></div><b id="codeName">rose.js</b><button class="btn" id="bCopy">Copy</button><button class="btn" id="bClose">Close</button></div>
-  <pre id="src"></pre>
-</aside>
+
 
 <script>
 {
@@ -114,7 +101,8 @@ const radial=a=>[Math.cos(a),0,Math.sin(a)],tangent=a=>[-Math.sin(a),0,Math.cos(
 
 // ---------- emitters: solid points, light lines, soft glows ----------
 // each vertex: x y z  r g b a  size rand  birth
-let S,L,G,B=0,DENS=1,BLUR=false,XF=null;
+let S,L,G,B=0,DENS=1,BLUR=false,XF=null,V=0;   // V picks a variety: colour, size, bloom stage
+const pick=a=>a[V%a.length];
 const xf=p=>XF?XF(p):p;
 const nn=k=>Math.max(1,Math.round(k*DENS));
 function pt(p,c,s=1.8,a=1){p=xf(p);if(BLUR){if(R()<.03)G.push(p[0],p[1],p[2],c[0],c[1],c[2],.08,s*6,R(),B);return}S.push(p[0],p[1],p[2],c[0],c[1],c[2],a,s,R(),B)}
@@ -197,6 +185,8 @@ const GREEN=t=>mix([.08,.3,.07],[.25,.58,.16],t);
 
 // ---------- the flowers ----------
 function rose(b0=0){
+  const[cA,cB,cE,cH]=pick([[[.38,0,.05],[.95,.05,.13],[1,.42,.42],[1,.05,.1]],[[.7,.18,.35],[1,.58,.72],[1,.86,.9],[1,.4,.6]],[[.72,.66,.55],[1,.97,.92],[1,1,1],[1,.95,.85]]]),
+    OP=pick([1,.62,.32]),K=pick([28,22,17]);
   const top=[0,0,0],stem=tube(bow([0,GROUND,0],top,.06,[1,0,.3]),.016,.012,GREEN,b0,1.2,3000,.15);
   for(let k=0;k<7;k++){const t=.15+k*.1,p=stem(t),a=k*2.1;B=b0+t*1.2;   // thorns
     const d=nrm(add(radial(a),[0,-.4,0]));for(let s=0;s<nn(30);s++){const f=R();pt(add(p,sc(d,f*.035)),mix([.5,.15,.1],[.25,.4,.1],f),1.4)}ln(p,add(p,sc(d,.035)),[.7,.3,.2],.3)}
@@ -208,37 +198,38 @@ function rose(b0=0){
     ribbon({p:[0,-.02,0],d:add(radial(a),[0,-.2,0]),s:tangent(a),len:.15,N:24,b:b0+1.2,bt:.6,n:500,w:t=>.018*Math.sin(Math.PI*Math.pow(t,.5)),bend:t=>-1.6*t,cup:.3,
       col:t=>mix([.08,.28,.06],[.2,.5,.12],t),edge:[.4,.8,.3],haze:1,hairs:1})}
   for(let s=0;s<nn(600);s++){const p=sc(ball(),.035);p[1]=p[1]*.7-.03;B=b0+1.1;pt(p,[.15,.4,.1],1.6)}
-  const K=28;
   for(let i=0;i<K;i++){const L_=i/(K-1),a=i*2.39996,rd=radial(a);
-    const tilt=.05+L_*L_*.8,len=.09+.17*L_,W=.05+.13*L_;
+    const tilt=.05+L_*L_*.8*OP,len=(.09+.17*L_)*(.75+.25*OP),W=(.05+.13*L_)*(.8+.2*OP);
     ribbon({p:sc(rd,.008+.045*L_),d:add(sc(Y,Math.cos(tilt)),sc(rd,Math.sin(tilt))),s:tangent(a),len,N:36,
       b:b0+1.6+L_*2.4,bt:1.1,n:700+900*L_,
       w:t=>W*Math.pow(t+.02,.35)*Math.pow(Math.max(0,1-t**4),.4)*1.25,
-      bend:t=>(1-L_)*1.9-L_*L_*7*t*t*t,twist:t=>(R()-.5)*.3,cup:.5+1.5*(1-L_),wave:.07,wf:16,
-      col:(t,u)=>mix([.38,0,.05],[.95,.05,.13],sm(0,.8,t)*.8+.2-Math.abs(u)*.1),edge:[1,.42,.42],spec:[1,.7,.7],
-      vein:L_>.4?5:0,vc:[.8,.15,.2],vs:1.6,dew:L_>.6?.3:0,hc:[1,.05,.1]});
+      bend:t=>(1-L_)*1.9+(1-OP)*1.2-L_*L_*7*t*t*t*OP,twist:t=>(R()-.5)*.3,cup:.5+1.5*(1-L_),wave:.07,wf:16,
+      col:(t,u)=>mix(cA,cB,sm(0,.8,t)*.8+.2-Math.abs(u)*.1),edge:cE,spec:[1,.8,.8],
+      vein:L_>.4?5:0,vc:mix(cA,cE,.5),vs:1.6,dew:L_>.6?.3:0,hc:cH});
   }
 }
 
 function lily(b0=0){
+  const[cC,cA,cE,cS,cH]=pick([[[.85,1,.8],[.12,.32,1],[.86,.93,1],[.05,.08,.45],[.3,.5,1]],[[.75,.9,1],[.22,.1,.8],[.62,.7,1],[.08,.02,.35],[.4,.3,1]],[[.9,1,.95],[.42,.7,1],[1,1,1],[.15,.3,.7],[.5,.75,1]]]),
+    RC=pick([1,.8,.55]),SZ=pick([1,.92,.85]);
   const top=[0,0,0],stem=tube(bow([0,GROUND,0],[0,-.03,0],.08,[1,0,0]),.015,.011,GREEN,b0,1.2,2800);
   for(let k=0;k<9;k++){const t=.12+k*.085,a=k*2.4,d=nrm(add(radial(a),[0,1.2,0]));
     leaf(stem(t),d,tangent(a),.26,.03,b0+.4+t,{n:800,wave:.02,vein:3,bend:t=>-1.2*t})}
   const bud=(t,a)=>{const p=stem(t),d=nrm(add(radial(a),[0,1.1,0])),e=add(p,sc(d,.12));tube(bow(p,e,.01,Y),.005,.004,GREEN,b0+1,.6,300);
     for(let j=0;j<3;j++){const aa=j*TAU/3;const[u,v]=basis(d),rd=nrm(add(sc(u,Math.cos(aa)),sc(v,Math.sin(aa))));
       ribbon({p:e,d:add(d,sc(rd,.05)),s:crs(rd,d),len:.17,N:24,b:b0+1.6,bt:.8,n:450,w:t=>.03*Math.sin(Math.PI*Math.pow(t,.6)),bend:t=>.5*t,cup:1.3,
-        col:t=>mix([.55,.75,.4],[1,.55,.75],t),edge:[1,.8,.9],haze:2})}};
+        col:t=>mix([.55,.75,.4],cA,t),edge:cE,haze:2})}};
   bud(.86,1.2);bud(.8,4.1);
   inside(place([0,0,0],1,0,.5),()=>{
     for(let j=0;j<6;j++){const outer=j%2==0,a=j*TAU/6,rd=radial(a),W=outer?.085:.07;
-      const tep=ribbon({p:sc(rd,.02),d:add(sc(Y,Math.cos(.35)),sc(rd,Math.sin(.35))),s:tangent(a),len:outer?.44:.41,N:40,
+      const tep=ribbon({p:sc(rd,.02),d:add(sc(Y,Math.cos(.35)),sc(rd,Math.sin(.35))),s:tangent(a),len:(outer?.44:.41)*SZ,N:40,
         b:b0+1.8+(outer?0:.3),bt:1.6,n:2600,
         w:t=>W*Math.pow(Math.sin(Math.PI*Math.pow(t,.8)),.9),
-        bend:t=>-(.3+4.4*t*t),cup:.45,wave:outer?.1:.16,wf:28,
-        col:(t,u)=>mix(mix([.85,1,.8],[1,.12,.48],sm(.04,.3,t)),[1,.95,.98],Math.min(1,Math.pow(Math.abs(u),1.4)*1.2+t*t*.6)),
-        edge:[1,.92,.96],spec:[1,1,1],sk:.6,vein:6,vc:[1,.6,.8],dew:.35,hc:[1,.4,.7]});
-      for(let k=0;k<nn(90);k++){const t=.08+R()*.5,u=(R()-.5)*.9;B=b0+3+t;pt(add(tep.at(t,u),sc(tep.NM[Math.round(t*40)],.004)),[.55,0,.18],2.1+R())}  // spots
-      for(let k=0;k<nn(120);k++){const t=.03+R()*.25,u=(R()-.5)*.4;B=b0+3;pt(add(tep.at(t,u),sc(tep.NM[Math.round(t*40)],.006*R())),[1,.5,.7],1.2)}  // papillae
+        bend:t=>-(.3+4.4*t*t)*RC,cup:.45,wave:outer?.1:.16,wf:28,
+        col:(t,u)=>mix(mix(cC,cA,sm(.04,.3,t)),cE,Math.min(1,Math.pow(Math.abs(u),1.4)*1.2+t*t*.6)),
+        edge:cE,spec:[1,1,1],sk:.6,vein:6,vc:mix(cA,cE,.5),dew:.35,hc:cH});
+      for(let k=0;k<nn(90);k++){const t=.08+R()*.5,u=(R()-.5)*.9;B=b0+3+t;pt(add(tep.at(t,u),sc(tep.NM[Math.round(t*40)],.004)),cS,2.1+R())}  // spots
+      for(let k=0;k<nn(120);k++){const t=.03+R()*.25,u=(R()-.5)*.4;B=b0+3;pt(add(tep.at(t,u),sc(tep.NM[Math.round(t*40)],.006*R())),mix(cA,cE,.6),1.2)}  // papillae
     }
     for(let j=0;j<6;j++){const a=j*TAU/6+TAU/12,rd=radial(a);
       filament(t=>add(sc(rd,Math.sin(.42)*t*.4),[0,Math.cos(.42)*t*.4-.06*t*t,0]),[.75,.95,.6],[.85,.32,.08],b0+2.4,1.2,30,.03,40)}
@@ -248,7 +239,8 @@ function lily(b0=0){
 
 function spiderLily(b0=0){
   const stem=tube(bow([0,GROUND,0],[0,0,0],.05,[0,0,1]),.014,.012,t=>mix([.1,.32,.07],[.3,.62,.2],t),b0,1.3,3200);
-  const nF=7;
+  const[cA,cB,cE,cF,cN]=pick([[[.55,0,.02],[1,.05,.06],[1,.4,.4],[1,.08,.08],[1,.78,.3]],[[.8,.78,.82],[1,.98,1],[1,1,1],[1,.95,.97],[1,.85,.45]],[[.85,.4,0],[1,.75,.08],[1,.9,.45],[1,.65,.1],[1,.45,.1]]]),
+    nF=pick([7,6,5]);
   for(let f=0;f<nF;f++){
     const a=f/nF*TAU+R()*.25,d=nrm([Math.cos(a),.35+R()*.25,Math.sin(a)]),fb=b0+1.4+f*.18+R()*.2,base=sc(d,.06);
     tube(t=>sc(base,t),.003,.0025,GREEN,fb,.4,200);
@@ -257,11 +249,11 @@ function spiderLily(b0=0){
       ribbon({p:base,d:add(sc(d,.3),out),s:crs(d,out),len:.2+R()*.04,N:40,b:fb+.2,bt:1.4,n:1200,
         w:t=>.016*Math.sin(Math.PI*Math.pow(t,.5))*(1+.25*Math.sin(t*40+k*2)),
         bend:t=>(.05+t*.3)*16,twist:t=>Math.cos(t*3.6)*2.5,cup:.4,wave:.12,wf:50,
-        col:(t,u)=>t<.06?[.45,.6,.2]:mix([.55,0,.02],[1,.05,.06],.3+.7*t),edge:[1,.4,.4],spec:[1,.25,.25],sk:.55,hairs:1,ea:.28,dew:.4,hc:[1,.05,.08]})}
+        col:(t,u)=>t<.06?[.45,.6,.2]:mix(cA,cB,.3+.7*t),edge:cE,spec:mix(cE,[1,1,1],.3),sk:.55,hairs:1,ea:.28,dew:.4,hc:cB})}
     for(let k=0;k<7;k++){const pa=k/7*TAU+.5+R()*.3,out=nrm(add(sc(u0,Math.cos(pa)),sc(v0,Math.sin(pa)))),Ls=.36+R()*.1;
       const pts=[base];let p=base,dir=nrm(add(sc(d,.5),sc(out,.85)));
       for(let i=1;i<=50;i++){dir=nrm(mix(dir,Y,.035));p=add(p,sc(dir,Ls/50));pts.push(p)}
-      filament(t=>pts[Math.round(t*50)],k==6?[1,.3,.3]:[1,.08,.08],[1,.78,.3],fb+1,1.1,50,.012,22)}
+      filament(t=>pts[Math.round(t*50)],k==6?cE:cF,cN,fb+1,1.1,50,.012,22)}
   }
 }
 
@@ -295,16 +287,18 @@ function sakura(b0=0){
 }
 
 function tulip(b0=0){
+  const[cBase,cA,cB,cE]=pick([[[1,.82,.12],[.85,.05,.12],[1,.3,.25],[1,.7,.4]],[[1,.95,.9],[.95,.35,.58],[1,.68,.82],[1,.85,.92]],[[.95,.95,1],[.35,.08,.6],[.62,.3,.88],[.8,.6,1]]]),
+    OPN=pick([0,.5,-.25]),SZ=pick([1,.9,1.08]);
   const stem=tube(bow([0,GROUND,0],[0,-.02,0],.05,[1,0,0]),.017,.014,t=>mix([.12,.32,.12],[.3,.6,.22],t),b0,1.2,2800);
   for(const[a,len]of[[.3,.8],[2.6,.7],[4.6,.55]]){const p=[0,GROUND+.05,0],d=nrm(add(radial(a),[0,3.5,0]));
     leaf(p,d,tangent(a),len,.07,b0+.3,{n:2200,bend:t=>-.5-.6*t,cup:.9,wave:.04,wf:30,vein:0,col:(t,u)=>mix([.12,.3,.16],[.32,.6,.32],.3+.5*t),edge:[.5,.85,.5]})}
   for(let j=0;j<6;j++){const outer=j%2==0,a=j*TAU/6+(outer?0:.12),rd=radial(a);
-    ribbon({p:sc(rd,outer?.03:.018),d:add(sc(Y,Math.cos(.28)),sc(rd,Math.sin(.28))),s:tangent(a),len:outer?.3:.28,N:40,
+    ribbon({p:sc(rd,outer?.03:.018),d:add(sc(Y,Math.cos(.28)),sc(rd,Math.sin(.28))),s:tangent(a),len:(outer?.3:.28)*SZ,N:40,
       b:b0+1.5+(outer?.4:0),bt:1.6,n:2400,
       w:t=>.12*Math.pow(t+.02,.3)*Math.pow(Math.max(0,1-t**5),.5),
-      bend:t=>1.3*t-.45,cup:1,wave:.03,wf:14,
-      col:(t,u)=>mix([1,.82,.12],mix([.85,.05,.12],[1,.3,.25],Math.abs(u)*.5),sm(.04,.32,t)+.15*Math.sin(u*9+t*6)*sm(.3,.6,t)),
-      edge:[1,.7,.4],spec:[1,.95,.9],sk:.7,vein:7,vc:[1,.5,.3],vs:2.5,dew:.35,hc:[1,.2,.1]})}
+      bend:t=>1.3*t*(1-OPN)-.45-OPN*.5,cup:1,wave:.03,wf:14,
+      col:(t,u)=>mix(cBase,mix(cA,cB,Math.abs(u)*.5),sm(.04,.32,t)+.15*Math.sin(u*9+t*6)*sm(.3,.6,t)),
+      edge:cE,spec:[1,.95,.9],sk:.7,vein:7,vc:mix(cA,cE,.5),vs:2.5,dew:.35,hc:cA})}
   for(let j=0;j<6;j++){const a=j*TAU/6+.5,rd=radial(a);filament(t=>add(sc(rd,t*.05),[0,t*.12,0]),[.3,.25,.2],[.12,.05,.15],b0+2.2,.8,14,.018,36)}
   for(let k=0;k<nn(300);k++){B=b0+2.4;pt(add([0,.13,0],[(R()-.5)*.03,R()*.03,(R()-.5)*.03]),[.85,.95,.55],1.6)}
 }
@@ -339,16 +333,16 @@ function sunflower(b0=0){
   for(const[t,a]of[[.3,.5],[.5,3.5],[.68,1.9]]){const p=stem(t),d=nrm(add(radial(a),[0,.5,0]));
     leaf(p,d,tangent(a),.32,.13,b0+.5+t,{n:2600,w:t=>.13*Math.pow(Math.sin(Math.PI*Math.pow(t,.55)),.7),wave:.08,wf:90,vein:8,bend:t=>-1.1*t})}
   inside(place([0,0,0],1,0,1.15),()=>{
-    const RD=.13,n=nn(3200);
+    const[cA,cB,cE]=pick([[[1,.62,.02],[1,.82,.15],[1,.92,.45]],[[1,.88,.3],[1,.97,.62],[1,1,.8]],[[.6,.08,.02],[.95,.42,.05],[1,.7,.3]]]),RD=pick([.13,.11,.15]),NR=pick([21,18,24]),n=nn(3200);
     for(let i=0;i<n;i++){const f=i/n,r=RD*Math.sqrt(f),a=i*2.39996;B=b0+1.6+f*1.8;
       const p=[Math.cos(a)*r,.025*(1-f),Math.sin(a)*r];
       const c=f<.08?[.35,.45,.1]:mix([.25,.12,.04],[.6,.3,.05],sm(.5,1,f));pt(p,shade(c,nrm([p[0]*2,1,p[2]*2]),[1,.8,.4],.4),1.9);
       if(f>.7&&R()<.25){B+=.4;pt(add(p,[0,.004,0]),[1,.75,.2],1.3)}}
-    for(let ring=0;ring<2;ring++)for(let j=0;j<21;j++){const a=j*TAU/21+ring*TAU/42,rd=radial(a);
+    for(let ring=0;ring<2;ring++)for(let j=0;j<NR;j++){const a=j*TAU/NR+ring*TAU/NR/2,rd=radial(a);
       ribbon({p:add(sc(rd,RD*.97),[0,-ring*.006,0]),d:add(rd,[0,.12-ring*.1,0]),s:tangent(a),len:.19+R()*.03-ring*.01,N:30,
         b:b0+1.4+ring*.2+R()*.3,bt:1.3,n:900,w:t=>.032*Math.pow(Math.sin(Math.PI*Math.pow(t,.6)),.8),
         bend:t=>(R()-.5)*.6-.3*t,twist:t=>(R()-.5)*1.2,cup:.35,wave:.05,wf:12,
-        col:(t,u)=>mix([1,.62,.02],[1,.82,.15],t*.7+Math.abs(u)*.3),edge:[1,.92,.45],spec:[1,1,.8],sk:.55,vein:4,vc:[1,.7,.2],vs:3.5,dew:.12,hc:[1,.7,.1]})}
+        col:(t,u)=>mix(cA,cB,t*.7+Math.abs(u)*.3),edge:cE,spec:[1,1,.8],sk:.55,vein:4,vc:mix(cA,cE,.5),vs:3.5,dew:.12,hc:cA})}
     for(let j=0;j<26;j++){const a=j*TAU/26,rd=radial(a);
       ribbon({p:add(sc(rd,RD*.85),[0,-.03,0]),d:add(rd,[0,-.5,0]),s:tangent(a),len:.07,N:16,b:b0+1.2,bt:.6,n:260,
         w:t=>.02*Math.sin(Math.PI*Math.pow(t,.5)),bend:t=>1.2*t,cup:.3,col:t=>mix([.12,.3,.06],[.3,.55,.15],t),edge:[.45,.8,.3],haze:1,hairs:1})}
@@ -376,16 +370,17 @@ function daffodil(b0=0){
     leaf([0,GROUND+.02,0],d,tangent(a),len,.035,b0+.3,{n:1500,bend:t=>-.25-.9*t*t,cup:.5,wave:.01,vein:0,twist:t=>.6,col:(t,u)=>mix([.12,.32,.16],[.35,.62,.32],.3+.5*t),edge:[.5,.85,.5]})}
   ribbon({p:[0,-.04,0],d:[0,-.3,1],s:[1,0,0],len:.09,N:16,b:b0+1.2,bt:.6,n:400,w:t=>.022*Math.sin(Math.PI*Math.pow(t,.6)),bend:t=>-1,cup:.6,  // papery spathe
     col:t=>mix([.55,.6,.35],[.85,.8,.6],t),edge:[.95,.9,.7],haze:1});
+  const[pA,pB,pE,cA,cB,cR]=pick([[[1,.92,.55],[1,.97,.75],[1,1,.85],[1,.62,.05],[1,.42,.02],[1,.75,.3]],[[1,.82,.12],[1,.92,.4],[1,.97,.6],[1,.72,.05],[1,.6,.02],[1,.85,.3]],[[.92,.92,.9],[1,1,1],[1,1,1],[1,.5,.08],[.9,.18,.02],[1,.55,.2]]]),TR=pick([1,.8,.6]);
   inside(place([0,0,0],1,0,1.05),()=>{
     for(let j=0;j<6;j++){const outer=j%2==0,a=j*TAU/6+(outer?0:.05),rd=radial(a);
       ribbon({p:sc(rd,.035),d:add(sc(rd,1),[0,outer?.12:.2,0]),s:tangent(a),len:.2,N:32,b:b0+1.6+(outer?0:.25),bt:1.3,n:1900,
         w:t=>.07*Math.pow(Math.sin(Math.PI*Math.pow(t,.65)),.75)*(1-.25*t),bend:t=>-.35*t,twist:t=>(R()-.5)*.4,cup:.25,wave:.05,wf:16,
-        col:(t,u)=>mix([1,.92,.55],[1,.97,.75],t*.6+Math.abs(u)*.3),edge:[1,1,.85],spec:[1,1,1],sk:.6,vein:7,vc:[1,.9,.5],vs:3,dew:.3,hc:[1,.9,.4]})}
+        col:(t,u)=>mix(pA,pB,t*.6+Math.abs(u)*.3),edge:pE,spec:[1,1,1],sk:.6,vein:7,vc:mix(pA,cA,.4),vs:3,dew:.3,hc:pA})}
     const n=nn(9000),cor=(a,h)=>{const rim=Math.pow(h,6),r=.04+.018*h*h+rim*(.012+.008*Math.sin(a*18));   // the ruffled trumpet
-      return[Math.cos(a)*r,.01+h*.12+rim*.006*Math.sin(a*18+1),Math.sin(a)*r]};
+      return[Math.cos(a)*r,.01+h*.12*TR+rim*.006*Math.sin(a*18+1),Math.sin(a)*r]};
     for(let i=0;i<n;i++){const a=R()*TAU,h=Math.pow(R(),.7);B=b0+2.2+h*1.4;const p=cor(a,h),nm=nrm([Math.cos(a),-.2,Math.sin(a)]);
-      pt(p,shade(mix([1,.62,.05],[1,.42,.02],h*h),nm,[1,.95,.7],.6),1.7)}
-    if(!BLUR){let prev=null;B=b0+3.6;for(let i=0;i<=180;i++){const q=cor(i/180*TAU,1);if(prev)ln(prev,q,[1,.75,.3],.45);prev=q}
+      pt(p,shade(mix(cA,cB,h*h),nm,[1,.95,.7],.6),1.7)}
+    if(!BLUR){let prev=null;B=b0+3.6;for(let i=0;i<=180;i++){const q=cor(i/180*TAU,1);if(prev)ln(prev,q,cR,.45);prev=q}
       for(let k=0;k<12;k++){const a=k/12*TAU;B=b0+2.4;let pv=cor(a,0);for(let s=1;s<=8;s++){const q=cor(a,s/8);ln(pv,q,[1,.7,.25],.15);pv=q}}}
     for(let j=0;j<6;j++){const a=j*TAU/6,rd=radial(a);filament(t=>add(sc(rd,.008+t*.01),[0,t*.1,0]),[.95,.9,.5],[1,.75,.15],b0+2.6,.8,10,.01,14)}
   });
@@ -453,7 +448,7 @@ function tallGrass(b0=0){for(let i=0;i<60;i++){const a=R()*TAU,h=.4+R()*.6,lean=
 
 const FL=[
   {id:'rose',trio:0.36,name:'Rose',dot:'#ff2a4a',fn:rose,cam:[.08,1.45],icon:'<path d="M8 8m-5 0a5 5 0 1 0 10 0a5 5 0 1 0-10 0M8 8c0-2 2-2 2 0s-3 3-4 1"/>'},
-  {id:'lily',trio:0.42,name:'Lily',dot:'#ff8fc4',fn:lily,cam:[.1,1.6],icon:'<path d="M8 8L8 2M8 8L13 5M8 8L13 11M8 8L8 14M8 8L3 11M8 8L3 5"/>'},
+  {id:'lily',trio:0.42,name:'Lily',dot:'#5f8bff',fn:lily,cam:[.1,1.6],icon:'<path d="M8 8L8 2M8 8L13 5M8 8L13 11M8 8L8 14M8 8L3 11M8 8L3 5"/>'},
   {id:'spider',trio:0.5,name:'Spider lily',dot:'#ff1a1a',fn:spiderLily,cam:[.12,1.7],icon:'<path d="M8 10C6 6 3 5 2 2M8 10C8 6 8 4 8 1M8 10C10 6 13 5 14 2M8 10C5 8 3 8 1 7M8 10C11 8 13 8 15 7"/><circle cx="8" cy="10" r="1.5"/>'},
   {id:'sakura',name:'Sakura',dot:'#ffc1d9',fn:sakura,cam:[.25,3.9],icon:'<circle cx="8" cy="4" r="2.3"/><circle cx="12" cy="7" r="2.3"/><circle cx="10.5" cy="12" r="2.3"/><circle cx="5.5" cy="12" r="2.3"/><circle cx="4" cy="7" r="2.3"/>'},
   {id:'tulip',trio:0.3,name:'Tulip',dot:'#ff5a2a',fn:tulip,cam:[.06,1.3],icon:'<path d="M4 3l2 2 2-3 2 3 2-2v5a4 4 0 0 1-8 0zM8 12v3"/>'},
@@ -465,7 +460,7 @@ const GL=[rose,lily,spiderLily,tulip,sunflower,daffodil,lavender,daisy,daisy,pop
 
 // ---------- the living garden ----------
 function garden(){
-  const spots=[],put=(fn,x,z,s,b,yaw=R()*TAU)=>inside(place([x,GROUND*(1-s),z],s,yaw),()=>fn(b));
+  const spots=[],put=(fn,x,z,s,b,yaw=R()*TAU)=>(V=Math.floor(R()*3),inside(place([x,GROUND*(1-s),z],s,yaw),()=>fn(b)));
   for(let tries=0;spots.length<190&&tries<20000;tries++){const x=(R()-.5)*13,z=-6+R()*8.2;if(spots.some(s=>Math.hypot(s[0]-x,s[1]-z)<.34))continue;spots.push([x,z])}
   spots.sort((a,b)=>a[1]-b[1]);
   // a few clusters of one kind read as planted beds
@@ -525,7 +520,7 @@ const SKY=buf(S);
 const cache={};
 function build(f){if(cache[f.id])return cache[f.id];S=[];L=[];G=[];B=0;DENS=1;BLUR=false;XF=null;seed=1234+f.id.length*977;
   if(f.trio){const k=f.trio;   // a small bunch: three stems of different heights
-    for(const[x,z,s,yaw,b]of[[0,.05,1,0,0],[-k,-.22,.82,.55,.7],[k*1.05,-.16,.9,-.5,1.2]])inside(place([x,GROUND*(1-s),z],s,yaw),()=>f.fn(b))}
+    [[0,.05,1,0,0],[-k,-.22,.82,.55,.7],[k*1.05,-.16,.9,-.5,1.2]].forEach(([x,z,s,yaw,b],i)=>{V=i;inside(place([x,GROUND*(1-s),z],s,yaw),()=>f.fn(b))});V=0}
   else f.fn(0);
   if(!f.wide){for(let i=0;i<140;i++){B=3+R()*4;pt([(R()-.5)*2.4,GROUND+R()*3.4,(R()-.5)*1.6],mix([1,.8,.35],[1,.95,.6],R()),2+R()*1.5,-1)}}
   return cache[f.id]={S:buf(S),L:buf(L),G:buf(G),count:S.length/10+L.length/10+G.length/10};
@@ -547,22 +542,15 @@ function start(f){
   requestAnimationFrame(()=>setTimeout(()=>{build(f);cur=f;t0=performance.now();paused=false;$('load').style.opacity=0;
     document.documentElement.style.setProperty('--acc',f.dot);
     document.querySelectorAll('.pill').forEach(p=>p.setAttribute('aria-pressed',p.dataset.m===f.id));
-    if($('code').classList.contains('open'))showCode()},30));
+},30));
 }
-$('pills').innerHTML=FL.map(f=>`<button class="pill" data-m="${f.id}" aria-pressed="false" style="--c:${f.dot}"><span class="ico" aria-hidden="true"><b>&lt;</b><svg viewBox="0 0 16 16">${f.icon}</svg><b>/&gt;</b></span>${f.name}</button>`).join('');
+$('pills').innerHTML=FL.map(f=>`<button class="pill" data-m="${f.id}" aria-pressed="false" style="--c:${f.dot}"><span class="ico" aria-hidden="true"><svg viewBox="0 0 16 16">${f.icon}</svg></span>${f.name}</button>`).join('');
 $('pills').addEventListener('click',e=>{const b=e.target.closest('.pill');if(b)start(FL.find(f=>f.id===b.dataset.m))});
 $('bReplay').onclick=()=>{t0=performance.now();paused=false};
 const toggleUI=()=>document.body.classList.toggle('bare');
 $('bHide').onclick=toggleUI;$('show').onclick=toggleUI;
 let tt=0;const toast=m=>{const t=$('toast');t.textContent=m;t.style.opacity=1;clearTimeout(tt);tt=setTimeout(()=>t.style.opacity=0,1600)};
 $('bFull').onclick=()=>{try{const p=document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen();p&&p.catch(()=>toast('Fullscreen is blocked here'))}catch(e){toast('Fullscreen is blocked here')}};
-let typer=0;
-function showCode(){const src=cur.fn.toString(),el=$('src');$('codeName').textContent=cur.id+'.js';clearInterval(typer);
-  if(reduce){el.textContent=src;return}let i=0;
-  typer=setInterval(()=>{i=Math.min(src.length,i+18);el.textContent=src.slice(0,i);const c=document.createElement('span');c.className='caret';el.appendChild(c);el.scrollTop=el.scrollHeight;if(i>=src.length)clearInterval(typer)},16)}
-$('bCode').onclick=()=>{const c=$('code');c.classList.toggle('open');if(c.classList.contains('open'))showCode()};
-$('bClose').onclick=()=>$('code').classList.remove('open');
-$('bCopy').onclick=()=>{(navigator.clipboard?navigator.clipboard.writeText(cur.fn.toString()):Promise.reject()).then(()=>toast('Code copied'),()=>toast('Copy is blocked here, select the text instead'))};
 addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;
   if(e.key==='h'||e.key==='H')toggleUI();
   else if(e.key===' '){e.preventDefault();if(paused){t0+=performance.now()-pausedAt;paused=false}else{pausedAt=performance.now();paused=true}}
