@@ -1,0 +1,509 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Flowers</title>
+<meta name="description" content="Intricate glowing flowers grown from code: rose, lily, spider lily, sakura, tulip, lotus, sunflower, lavender and a living garden.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@1,300;1,500&family=DM+Sans:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#04030a;--ink:#f4eef2;--mute:#b6aab4;--acc:#ff2a4a;--glass:rgba(16,12,22,.62);--line:rgba(255,255,255,.14)}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "DM Sans",system-ui,sans-serif;overflow:hidden;-webkit-tap-highlight-color:transparent}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab}
+canvas:active{cursor:grabbing}
+.ui{transition:opacity .5s}
+body.bare .ui{opacity:0;pointer-events:none}
+header{position:fixed;top:0;left:0;right:0;display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding:18px 20px;pointer-events:none}
+header>*{pointer-events:auto}
+h1{margin:0;font:italic 300 40px/1.05 "Cormorant Garamond",serif;letter-spacing:.01em}
+h1 small{display:block;font:400 13px/1.4 "DM Sans",sans-serif;color:var(--mute);margin-top:6px;letter-spacing:0}
+.tools{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+button,input{font:inherit;color:inherit}
+.btn{min-height:44px;padding:0 16px;border-radius:22px;border:1px solid var(--line);background:var(--glass);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);cursor:pointer}
+.btn:hover{border-color:rgba(255,255,255,.35)}
+.btn:focus-visible,.pill:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+footer{position:fixed;left:0;right:0;bottom:0;padding:14px 16px 18px;display:flex;flex-direction:column;align-items:center;gap:10px;pointer-events:none}
+footer>*{pointer-events:auto}
+.pills{max-width:min(980px,100%);display:flex;gap:6px;flex-wrap:wrap;justify-content:center;padding:6px;border-radius:30px;background:var(--glass);border:1px solid var(--line);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+.pill{min-height:40px;padding:0 13px;border-radius:22px;border:0;background:transparent;cursor:pointer;display:flex;align-items:center;gap:8px;color:var(--mute)}
+.pill i{width:10px;height:10px;border-radius:50%;background:var(--c);box-shadow:0 0 10px var(--c)}
+.pill[aria-pressed=true]{background:rgba(255,255,255,.1);color:var(--ink)}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:center}
+#msg{min-height:44px;width:min(260px,70vw);padding:0 16px;border-radius:22px;border:1px solid var(--line);background:var(--glass);font-size:16px}
+#msg::placeholder{color:var(--mute)}
+.hint{font-size:13px;color:var(--mute);text-align:center}
+#cap{position:fixed;left:0;right:0;top:9%;text-align:center;font:italic 300 clamp(36px,6vw,64px)/1.05 "Cormorant Garamond",serif;color:#fff;text-shadow:0 0 24px var(--acc),0 0 60px var(--acc);opacity:0;transition:opacity 2.2s;pointer-events:none;padding:0 20px}
+#cap.on{opacity:.95}
+#show{position:fixed;right:12px;top:12px;opacity:0;pointer-events:none;transition:opacity .4s}
+body.bare #show{opacity:.28;pointer-events:auto}
+body.bare #show:hover{opacity:.8}
+#toast{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);font-size:14px;color:var(--mute);opacity:0;transition:opacity .4s;pointer-events:none}
+#code{position:fixed;top:0;right:0;bottom:0;width:min(560px,94vw);background:rgba(10,8,16,.9);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-left:1px solid var(--line);transform:translateX(102%);transition:transform .45s;display:flex;flex-direction:column}
+#code.open{transform:none}
+#code .bar{display:flex;align-items:center;gap:8px;padding:12px 14px;border-bottom:1px solid var(--line)}
+#code .bar b{flex:1;font-weight:500}
+#code .dots{display:flex;gap:6px}#code .dots span{width:11px;height:11px;border-radius:50%;background:#ff5f57}#code .dots span:nth-child(2){background:#febc2e}#code .dots span:nth-child(3){background:#28c840}
+#src{flex:1;margin:0;padding:16px 18px;overflow:auto;font:12.5px/1.6 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:#e9dfe6;white-space:pre}
+#src .caret{display:inline-block;width:7px;height:1.1em;background:var(--acc);vertical-align:text-bottom;animation:bl 1s steps(1) infinite}
+@keyframes bl{50%{opacity:0}}
+#load{position:fixed;inset:0;display:grid;place-items:center;color:var(--mute);font:italic 300 22px "Cormorant Garamond",serif;transition:opacity .8s;pointer-events:none}
+@media(max-width:600px){h1{font-size:32px}header{padding:14px}.tools .opt{display:none}.pill{padding:0 12px}}
+@media(prefers-reduced-motion:reduce){#cap,.ui,#code{transition:none}#src .caret{animation:none}}
+</style>
+</head>
+<body>
+<div id="load">a flower is growing…</div>
+<canvas id="c" aria-label="A glowing 3D flower made of light particles. Drag to turn it."></canvas>
+<div id="cap" aria-live="polite"></div>
+<div id="toast"></div>
+
+<header class="ui">
+  <h1>Flowers<small>written in code</small></h1>
+  <div class="tools">
+    <button class="btn" id="bCode">View code</button>
+    <button class="btn" id="bReplay">Replay</button>
+    <button class="btn opt" id="bFull">Fullscreen</button>
+    <button class="btn" id="bHide" title="Shortcut: H">Hide controls</button>
+  </div>
+</header>
+
+<footer class="ui">
+  <div class="pills" id="pills" role="group" aria-label="Choose a flower"></div>
+  <div class="row">
+    <input id="msg" type="text" maxlength="60" placeholder="Write a message (optional)" aria-label="Message shown in the sky">
+  </div>
+  <div class="hint">Drag to turn · scroll to zoom · arrow keys switch</div>
+</footer>
+
+<button class="btn" id="show">Show controls</button>
+
+<aside id="code" aria-label="Source code for this flower">
+  <div class="bar"><div class="dots"><span></span><span></span><span></span></div><b id="codeName">rose.js</b><button class="btn" id="bCopy">Copy</button><button class="btn" id="bClose">Close</button></div>
+  <pre id="src"></pre>
+</aside>
+
+<script>
+{
+// ---------- tiny math kit ----------
+const TAU=Math.PI*2;
+let seed=1;
+const R=()=>{seed=(seed+0x6D2B79F5)|0;let t=Math.imul(seed^(seed>>>15),1|seed);t=(t+Math.imul(t^(t>>>7),61|t))^t;return((t^(t>>>14))>>>0)/4294967296};
+const add=(a,b)=>[a[0]+b[0],a[1]+b[1],a[2]+b[2]];
+const sub=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]];
+const sc=(a,s)=>[a[0]*s,a[1]*s,a[2]*s];
+const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
+const nrm=a=>{const l=Math.hypot(a[0],a[1],a[2])||1;return[a[0]/l,a[1]/l,a[2]/l]};
+const crs=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
+const mix=(a,b,t)=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,a[2]+(b[2]-a[2])*t];
+const sm=(a,b,x)=>{const t=Math.max(0,Math.min(1,(x-a)/(b-a)));return t*t*(3-2*t)};
+const rot=(v,ax,a)=>{const c=Math.cos(a),s=Math.sin(a);return add(add(sc(v,c),sc(crs(ax,v),s)),sc(ax,dot(ax,v)*(1-c)))};
+const basis=n=>{const u=nrm(crs(n,Math.abs(n[1])<.9?[0,1,0]:[1,0,0]));return[u,crs(n,u)]};
+const ball=()=>{const z=R()*2-1,a=R()*TAU,r=Math.sqrt(1-z*z);return[r*Math.cos(a),z,r*Math.sin(a)]};
+const Y=[0,1,0],LIGHT=nrm([.35,.75,.55]),GROUND=-1.6;
+const radial=a=>[Math.cos(a),0,Math.sin(a)],tangent=a=>[-Math.sin(a),0,Math.cos(a)];
+
+// ---------- emitters: solid points, light lines, soft glows ----------
+// each vertex: x y z  r g b a  size rand  birth
+let S,L,G,B=0,DENS=1,BLUR=false,XF=null;
+const xf=p=>XF?XF(p):p;
+const nn=k=>Math.max(1,Math.round(k*DENS));
+function pt(p,c,s=1.8,a=1){p=xf(p);if(BLUR){if(R()<.05)G.push(p[0],p[1],p[2],c[0],c[1],c[2],.08,s*6,R(),B);return}S.push(p[0],p[1],p[2],c[0],c[1],c[2],a,s,R(),B)}
+function glow(p,c,s,a){p=xf(p);G.push(p[0],p[1],p[2],c[0],c[1],c[2],a,s,R(),B)}
+function ln(p,q,c,a){if(BLUR)return;p=xf(p);q=xf(q);const r=R();L.push(p[0],p[1],p[2],c[0],c[1],c[2],a,1,r,B,q[0],q[1],q[2],c[0],c[1],c[2],a,1,r,B)}
+function place(o,s=1,yaw=0,tilt=0){return p=>{let x=p[0]*s,y=p[1]*s,z=p[2]*s;
+  if(tilt){const c=Math.cos(tilt),n=Math.sin(tilt);[y,z]=[y*c-z*n,y*n+z*c]}
+  if(yaw){const c=Math.cos(yaw),n=Math.sin(yaw);[x,z]=[x*c+z*n,-x*n+z*c]}
+  return[x+o[0],y+o[1],z+o[2]]}}
+function inside(f,fn){const prev=XF;XF=prev?(p=>prev(f(p))):f;fn();XF=prev}
+const shade=(c,n,spec=[1,.85,.85],k=.5)=>{const d=Math.abs(dot(n,LIGHT)),s=Math.pow(d,16)*k;return[c[0]*(.38+.72*d)+spec[0]*s,c[1]*(.38+.72*d)+spec[1]*s,c[2]*(.38+.72*d)+spec[2]*s]};
+
+// ---------- a petal / leaf: a ribbon swept along a bending, twisting spine ----------
+function ribbon(o){
+  const N=o.N||36;let pos=o.p,dir=nrm(o.d),side=nrm(o.s);
+  side=nrm(sub(side,sc(dir,dot(side,dir))));
+  const P=[pos],SD=[side],D=[dir];
+  for(let i=1;i<=N;i++){const t=i/N;
+    dir=nrm(rot(dir,side,(o.bend?o.bend(t):0)/N));
+    side=nrm(rot(side,dir,(o.twist?o.twist(t):0)/N));side=nrm(sub(side,sc(dir,dot(side,dir))));
+    pos=add(pos,sc(dir,o.len/N));P.push(pos);SD.push(side);D.push(dir)}
+  const NM=P.map((_,i)=>nrm(crs(SD[i],D[i])));
+  const cup=o.cup||0,wave=o.wave||0,wf=o.wf||30;
+  const at=(t,u)=>{const f=Math.min(N-1e-4,t*N),j=Math.floor(f),r=f-j,w=o.w(t);
+    const c=add(P[j],sc(sub(P[j+1],P[j]),r));
+    const off=cup*u*u*w+wave*Math.sin(t*wf+u*2.5)*Math.abs(u)*w;
+    return add(add(c,sc(SD[j],u*w)),sc(NM[j],off))};
+  const nAt=(t,u)=>{const j=Math.min(N,Math.round(t*N));return nrm(add(NM[j],sc(SD[j],-u*cup*1.4)))};
+  const b0=o.b||0,bt=o.bt||1,edge=o.edge||[1,.6,.6];
+  for(let i=0,n=nn(o.n||900);i<n;i++){
+    const t=Math.pow(R(),o.tp||1),u=R()*2-1;
+    if(o.notch&&t>1-o.notch*(1-Math.abs(u)*3))continue;
+    let c=shade(o.col(t,u),nAt(t,u),o.spec,o.sk);
+    if(Math.abs(u)>.92)c=mix(c,edge,.45);
+    B=b0+t*bt;pt(at(t,u),c,(o.ps||1.8)+R()*.7);
+  }
+  if(BLUR)return{at,P,D,SD,NM};
+  const ea=o.ea??.28;
+  for(let i=0;i<=N;i++){const t=i/N;for(const sg of[-1,1]){
+    if(o.notch&&t>1-o.notch)continue;
+    B=b0+.15+t*bt;pt(at(t,sg),edge,1.5);
+    if(i>0)ln(at((i-1)/N,sg),at(t,sg),edge,ea);
+    if(o.hairs&&i%3===0)ln(at(t,sg),add(at(t,sg),sc(SD[Math.min(N,i)],sg*(.002+R()*.004)*o.len*4)),edge,.2)}}
+  if(o.vein){const vc=o.vc||mix(edge,[1,1,1],.3);
+    for(let i=1;i<=N;i++){const t0=(i-1)/N,t1=i/N;B=b0+.1+t1*bt;ln(at(t0,0),at(t1,0),vc,.22)}
+    for(let k=0;k<o.vein;k++){const t0=.12+.75*k/o.vein;for(const sg of[-1,1]){let prev=at(t0,0);
+      for(let s=1;s<=6;s++){const q=at(Math.min(1,t0+s*.025*(o.vs||1)),sg*s/6*.85);B=b0+.3+t0*bt;ln(prev,q,vc,.12);prev=q}}}}
+  for(let h=0;h<(o.haze??8);h++){B=b0+.5+R()*bt;glow(at(R(),R()*2-1),o.hc||o.col(.7,0),10+R()*16,.035)}
+  if(R()<(o.dew||0)){const q=at(.3+R()*.5,(R()-.5)*.8);B=b0+bt+1.5+R()*2;
+    for(let h=0;h<10;h++)pt(add(q,sc(ball(),.0025*o.len*4)),[1,1,1],1.4+R());glow(q,[1,.95,.95],7,.35)}
+  return{at,P,D,SD,NM};
+}
+
+// ---------- stems, stamens, leaves ----------
+const bow=(a,b,k,side)=>t=>add(mix(a,b,t),sc(side,Math.sin(Math.PI*t)*k));
+function tube(path,r0,r1,col,b0,bt,n=2400,hair=0){
+  for(let i=0,m=nn(n);i<m;i++){const t=R(),a=R()*TAU,p=path(t),d=nrm(sub(path(Math.min(1,t+.01)),path(Math.max(0,t-.01))));
+    const[u,v]=basis(d),nm=add(sc(u,Math.cos(a)),sc(v,Math.sin(a)));B=b0+t*bt;
+    pt(add(p,sc(nm,r0+(r1-r0)*t)),shade(col(t),nm,[.7,1,.6],.25),1.7);
+    if(hair&&R()<hair){ln(add(p,sc(nm,r0+(r1-r0)*t)),add(p,sc(nm,(r0+(r1-r0)*t)*2.4)),[.75,.9,.6],.18)}}
+  let prev=path(0);for(let i=1;i<=40;i++){const t=i/40,q=path(t);B=b0+t*bt;ln(prev,q,sc(col(t),1.4),.35);prev=q}
+  return path;
+}
+function filament(path,col,tip,b0,bt,M=30,ar=.012,na=22){
+  let prev=path(0);
+  for(let i=1;i<=M;i++){const t=i/M,q=path(t);B=b0+t*bt;
+    if(BLUR){if(i%4===0)glow(q,col,6,.1)}else{ln(prev,q,col,.55);if(i%2===0)pt(q,col,1.4)}prev=q}
+  B=b0+bt;const e=path(1);
+  if(!BLUR){const d=nrm(sub(e,path(.95))),[au]=basis(d);for(let h=0;h<na;h++)pt(add(add(e,sc(au,(R()-.5)*ar)),sc(ball(),ar*.2)),mix(tip,sc(tip,.7),R()),1.8)}
+  glow(e,tip,6,.12);
+}
+function leaf(base,dir,side,len,W,b0,o={}){
+  return ribbon({p:base,d:dir,s:side,len,N:30,b:b0,bt:o.bt||1,n:o.n||1300,
+    w:o.w||(t=>W*Math.pow(Math.sin(Math.PI*Math.pow(t,.7)),.85)),
+    bend:o.bend||(t=>-.9*t),twist:o.twist,cup:o.cup??.3,wave:o.wave??.05,wf:o.wf??80,
+    col:o.col||((t,u)=>mix([.04,.22,.06],[.2,.55,.15],.35+.45*t-Math.abs(u)*.15)),
+    edge:o.edge||[.4,.8,.3],vein:o.vein??7,vc:o.vc||[.55,.9,.45],spec:[.7,1,.6],sk:.35,haze:3,dew:o.dew??.3,hc:[.2,.7,.2]});
+}
+const GREEN=t=>mix([.08,.3,.07],[.25,.58,.16],t);
+
+// ---------- the flowers ----------
+function rose(b0=0){
+  const top=[0,0,0],stem=tube(bow([0,GROUND,0],top,.06,[1,0,.3]),.016,.012,GREEN,b0,1.2,3000,.15);
+  for(let k=0;k<7;k++){const t=.15+k*.1,p=stem(t),a=k*2.1;B=b0+t*1.2;   // thorns
+    const d=nrm(add(radial(a),[0,-.4,0]));for(let s=0;s<nn(30);s++){const f=R();pt(add(p,sc(d,f*.035)),mix([.5,.15,.1],[.25,.4,.1],f),1.4)}ln(p,add(p,sc(d,.035)),[.7,.3,.2],.3)}
+  for(const[t,a]of[[.38,.5],[.58,3.4]]){const p=stem(t),d=nrm(add(radial(a),[0,.55,0]));   // compound leaves
+    let prev=p;const end=add(p,sc(d,.3));ln(p,end,[.3,.6,.2],.4);
+    for(const[f,sa]of[[.45,1],[.45,-1],[.8,1],[.8,-1],[1,0]]){const q=mix(p,end,f),ld=nrm(add(d,sc(tangent(a),sa*.9)));
+      leaf(q,add(ld,[0,.15,0]),crs(ld,Y),.16,.055,b0+.6+t,{n:700,wave:.09,wf:110,vein:6})}}
+  for(let j=0;j<5;j++){const a=j*TAU/5+.3;   // sepals
+    ribbon({p:[0,-.02,0],d:add(radial(a),[0,-.2,0]),s:tangent(a),len:.15,N:24,b:b0+1.2,bt:.6,n:500,w:t=>.018*Math.sin(Math.PI*Math.pow(t,.5)),bend:t=>-1.6*t,cup:.3,
+      col:t=>mix([.08,.28,.06],[.2,.5,.12],t),edge:[.4,.8,.3],haze:1,hairs:1})}
+  for(let s=0;s<nn(600);s++){const p=sc(ball(),.035);p[1]=p[1]*.7-.03;B=b0+1.1;pt(p,[.15,.4,.1],1.6)}
+  const K=28;
+  for(let i=0;i<K;i++){const L_=i/(K-1),a=i*2.39996,rd=radial(a);
+    const tilt=.05+L_*L_*.8,len=.09+.17*L_,W=.05+.13*L_;
+    ribbon({p:sc(rd,.008+.045*L_),d:add(sc(Y,Math.cos(tilt)),sc(rd,Math.sin(tilt))),s:tangent(a),len,N:36,
+      b:b0+1.6+L_*2.4,bt:1.1,n:700+900*L_,
+      w:t=>W*Math.pow(t+.02,.35)*Math.pow(Math.max(0,1-t**4),.4)*1.25,
+      bend:t=>(1-L_)*1.9-L_*L_*7*t*t*t,twist:t=>(R()-.5)*.3,cup:.5+1.5*(1-L_),wave:.07,wf:16,
+      col:(t,u)=>mix([.38,0,.05],[.95,.05,.13],sm(0,.8,t)*.8+.2-Math.abs(u)*.1),edge:[1,.42,.42],spec:[1,.7,.7],
+      vein:L_>.4?5:0,vc:[.8,.15,.2],vs:1.6,dew:L_>.6?.3:0,hc:[1,.05,.1]});
+  }
+}
+
+function lily(b0=0){
+  const top=[0,0,0],stem=tube(bow([0,GROUND,0],[0,-.03,0],.08,[1,0,0]),.015,.011,GREEN,b0,1.2,2800);
+  for(let k=0;k<9;k++){const t=.12+k*.085,a=k*2.4,d=nrm(add(radial(a),[0,1.2,0]));
+    leaf(stem(t),d,tangent(a),.26,.03,b0+.4+t,{n:800,wave:.02,vein:3,bend:t=>-1.2*t})}
+  const bud=(t,a)=>{const p=stem(t),d=nrm(add(radial(a),[0,1.1,0])),e=add(p,sc(d,.12));tube(bow(p,e,.01,Y),.005,.004,GREEN,b0+1,.6,300);
+    for(let j=0;j<3;j++){const aa=j*TAU/3;const[u,v]=basis(d),rd=nrm(add(sc(u,Math.cos(aa)),sc(v,Math.sin(aa))));
+      ribbon({p:e,d:add(d,sc(rd,.05)),s:crs(rd,d),len:.17,N:24,b:b0+1.6,bt:.8,n:450,w:t=>.03*Math.sin(Math.PI*Math.pow(t,.6)),bend:t=>.5*t,cup:1.3,
+        col:t=>mix([.55,.75,.4],[1,.55,.75],t),edge:[1,.8,.9],haze:2})}};
+  bud(.86,1.2);bud(.8,4.1);
+  inside(place([0,0,0],1,0,.5),()=>{
+    for(let j=0;j<6;j++){const outer=j%2==0,a=j*TAU/6,rd=radial(a),W=outer?.085:.07;
+      const tep=ribbon({p:sc(rd,.02),d:add(sc(Y,Math.cos(.35)),sc(rd,Math.sin(.35))),s:tangent(a),len:outer?.44:.41,N:40,
+        b:b0+1.8+(outer?0:.3),bt:1.6,n:2600,
+        w:t=>W*Math.pow(Math.sin(Math.PI*Math.pow(t,.8)),.9),
+        bend:t=>-(.3+4.4*t*t),cup:.45,wave:outer?.1:.16,wf:28,
+        col:(t,u)=>mix(mix([.85,1,.8],[1,.12,.48],sm(.04,.3,t)),[1,.95,.98],Math.min(1,Math.pow(Math.abs(u),1.4)*1.2+t*t*.6)),
+        edge:[1,.92,.96],spec:[1,1,1],sk:.6,vein:6,vc:[1,.6,.8],dew:.35,hc:[1,.4,.7]});
+      for(let k=0;k<nn(90);k++){const t=.08+R()*.5,u=(R()-.5)*.9;B=b0+3+t;pt(add(tep.at(t,u),sc(tep.NM[Math.round(t*40)],.004)),[.55,0,.18],2.1+R())}  // spots
+      for(let k=0;k<nn(120);k++){const t=.03+R()*.25,u=(R()-.5)*.4;B=b0+3;pt(add(tep.at(t,u),sc(tep.NM[Math.round(t*40)],.006*R())),[1,.5,.7],1.2)}  // papillae
+    }
+    for(let j=0;j<6;j++){const a=j*TAU/6+TAU/12,rd=radial(a);
+      filament(t=>add(sc(rd,Math.sin(.42)*t*.4),[0,Math.cos(.42)*t*.4-.06*t*t,0]),[.75,.95,.6],[.85,.32,.08],b0+2.4,1.2,30,.03,40)}
+    filament(t=>[0,t*.45,.04*t*t],[.6,.9,.5],[.7,.95,.6],b0+2.5,1.3,34,.02,30);
+  });
+}
+
+function spiderLily(b0=0){
+  const stem=tube(bow([0,GROUND,0],[0,0,0],.05,[0,0,1]),.014,.012,t=>mix([.1,.32,.07],[.3,.62,.2],t),b0,1.3,3200);
+  const nF=7;
+  for(let f=0;f<nF;f++){
+    const a=f/nF*TAU+R()*.25,d=nrm([Math.cos(a),.35+R()*.25,Math.sin(a)]),fb=b0+1.4+f*.18+R()*.2,base=sc(d,.06);
+    tube(t=>sc(base,t),.003,.0025,GREEN,fb,.4,200);
+    const[u0,v0]=basis(d);
+    for(let k=0;k<6;k++){const pa=k/6*TAU+R()*.2,out=nrm(add(sc(u0,Math.cos(pa)),sc(v0,Math.sin(pa))));
+      ribbon({p:base,d:add(sc(d,.3),out),s:crs(d,out),len:.2+R()*.04,N:40,b:fb+.2,bt:1.4,n:1200,
+        w:t=>.016*Math.sin(Math.PI*Math.pow(t,.5))*(1+.25*Math.sin(t*40+k*2)),
+        bend:t=>(.05+t*.3)*16,twist:t=>Math.cos(t*3.6)*2.5,cup:.4,wave:.12,wf:50,
+        col:(t,u)=>t<.06?[.45,.6,.2]:mix([.55,0,.02],[1,.05,.06],.3+.7*t),edge:[1,.4,.4],spec:[1,.25,.25],sk:.55,hairs:1,ea:.28,dew:.4,hc:[1,.05,.08]})}
+    for(let k=0;k<7;k++){const pa=k/7*TAU+.5+R()*.3,out=nrm(add(sc(u0,Math.cos(pa)),sc(v0,Math.sin(pa)))),Ls=.36+R()*.1;
+      const pts=[base];let p=base,dir=nrm(add(sc(d,.5),sc(out,.85)));
+      for(let i=1;i<=50;i++){dir=nrm(mix(dir,Y,.035));p=add(p,sc(dir,Ls/50));pts.push(p)}
+      filament(t=>pts[Math.round(t*50)],k==6?[1,.3,.3]:[1,.08,.08],[1,.78,.3],fb+1,1.1,50,.012,22)}
+  }
+}
+
+function sakura(b0=0){
+  const segs=[];
+  (function br(p,d,len,depth,d0){const e=add(p,sc(d,len));segs.push({p,e,d0,len,depth,c:add(mix(p,e,.5),sc(crs(d,Y[1]?[0,0,1]:Y),(R()-.5)*len*.15))});
+    if(depth>=5)return;const kids=depth==0?3:2+(R()<.35?1:0);
+    for(let i=0;i<kids;i++){const[T1,T2]=basis(d),a=R()*TAU,tl=.45+R()*.45;
+      const nd=nrm(add(nrm(add(add(sc(d,Math.cos(tl)),sc(T1,Math.sin(tl)*Math.cos(a))),sc(T2,Math.sin(tl)*Math.sin(a)))),[0,.25,0]));
+      br(e,nd,len*(.62+R()*.15),depth+1,d0+len)}})([0,GROUND,0],[0,1,0],1,0,0);
+  const far=Math.max(...segs.map(s=>s.d0+s.len)),T=x=>b0+x/far*3.2;
+  for(const s of segs){const r=.06*Math.pow(.6,s.depth);
+    const path=t=>{const a=mix(s.p,s.c,t),b=mix(s.c,s.e,t);return mix(a,b,t)};
+    tube(path,r,r*.7,t=>mix([.2,.1,.07],[.42,.25,.18],R()),T(s.d0),T(s.d0+s.len)-T(s.d0),s.len*2600*Math.pow(.75,s.depth)+60);
+    if(s.depth<2)continue;
+    const nb=Math.round(s.len*(s.depth>=4?10:6));
+    for(let c=0;c<nb;c++){const t=.2+R()*.8,C=add(path(t),sc(ball(),.03));
+      const N=nrm(add(add(ball(),sc(nrm([C[0],0,C[2]]),.6)),[0,.5,0])),[A,A2]=basis(N),bb=T(s.d0+t*s.len)+.3;
+      tube(t2=>mix(path(t),C,t2),.002,.0015,GREEN,bb-.2,.2,40);
+      if(R()<.15){for(let k=0;k<nn(140);k++){const q=add(C,sc(ball(),.016));B=bb+.3;pt(q,mix([1,.35,.55],[1,.7,.8],R()),1.6)}continue}  // bud
+      for(let j=0;j<5;j++){const ph=j*TAU/5+R()*.3,rd=nrm(add(sc(A,Math.cos(ph)),sc(A2,Math.sin(ph))));
+        ribbon({p:add(C,sc(rd,.003)),d:add(sc(rd,1),sc(N,.45)),s:crs(N,rd),len:.05,N:16,b:bb+.3,bt:.9,n:170,
+          w:t=>.024*Math.pow(Math.sin(Math.PI*Math.min(1,t*.95+.05)),.45),notch:.16,
+          bend:t=>.6-.8*t,cup:.35,wave:.04,wf:20,col:(t,u)=>mix([1,.42,.62],[1,.9,.95],Math.min(1,t*1.7)),
+          edge:[1,.8,.88],spec:[1,1,1],sk:.4,vein:2,vc:[1,.55,.75],vs:.6,haze:2,dew:.05,hc:[1,.6,.75],ea:.2})}
+      for(let k=0;k<14;k++){const ph=R()*TAU,rd=nrm(add(sc(A,Math.cos(ph)),sc(A2,Math.sin(ph))));
+        filament(t2=>add(C,add(sc(N,t2*.03),sc(rd,t2*.012))),[1,.7,.8],[1,.85,.35],bb+.8,.6,6,.004,4)}
+    }
+  }
+  for(let i=0;i<nn(500);i++){B=b0+2+R()*3;const p=[(R()-.5)*3,GROUND+R()*3.4,(R()-.5)*2.4];pt(p,mix([1,.6,.75],[1,.85,.9],R()),1.8+R(),-2)}  // falling petals
+}
+
+function tulip(b0=0){
+  const stem=tube(bow([0,GROUND,0],[0,-.02,0],.05,[1,0,0]),.017,.014,t=>mix([.12,.32,.12],[.3,.6,.22],t),b0,1.2,2800);
+  for(const[a,len]of[[.3,.8],[2.6,.7],[4.6,.55]]){const p=[0,GROUND+.05,0],d=nrm(add(radial(a),[0,3.5,0]));
+    leaf(p,d,tangent(a),len,.07,b0+.3,{n:2200,bend:t=>-.5-.6*t,cup:.9,wave:.04,wf:30,vein:0,col:(t,u)=>mix([.12,.3,.16],[.32,.6,.32],.3+.5*t),edge:[.5,.85,.5]})}
+  for(let j=0;j<6;j++){const outer=j%2==0,a=j*TAU/6+(outer?0:.12),rd=radial(a);
+    ribbon({p:sc(rd,outer?.03:.018),d:add(sc(Y,Math.cos(.28)),sc(rd,Math.sin(.28))),s:tangent(a),len:outer?.3:.28,N:40,
+      b:b0+1.5+(outer?.4:0),bt:1.6,n:2400,
+      w:t=>.12*Math.pow(t+.02,.3)*Math.pow(Math.max(0,1-t**5),.5),
+      bend:t=>1.3*t-.45,cup:1,wave:.03,wf:14,
+      col:(t,u)=>mix([1,.82,.12],mix([.85,.05,.12],[1,.3,.25],Math.abs(u)*.5),sm(.04,.32,t)+.15*Math.sin(u*9+t*6)*sm(.3,.6,t)),
+      edge:[1,.7,.4],spec:[1,.95,.9],sk:.7,vein:7,vc:[1,.5,.3],vs:2.5,dew:.35,hc:[1,.2,.1]})}
+  for(let j=0;j<6;j++){const a=j*TAU/6+.5,rd=radial(a);filament(t=>add(sc(rd,t*.05),[0,t*.12,0]),[.3,.25,.2],[.12,.05,.15],b0+2.2,.8,14,.018,36)}
+  for(let k=0;k<nn(300);k++){B=b0+2.4;pt(add([0,.13,0],[(R()-.5)*.03,R()*.03,(R()-.5)*.03]),[.85,.95,.55],1.6)}
+}
+
+function lotus(b0=0){
+  const W=GROUND+.35;
+  for(let r=0;r<5;r++){B=b0+r*.15;let prev=null;for(let i=0;i<=120;i++){const a=i/120*TAU,q=[Math.cos(a)*(.4+r*.32),W,Math.sin(a)*(.4+r*.32)];if(prev)ln(prev,q,[.25,.45,.7],.1-r*.015);prev=q}}  // ripples
+  for(let i=0;i<nn(2500);i++){B=b0+R()*.8;const a=R()*TAU,d=Math.sqrt(R())*2;pt([Math.cos(a)*d,W-.005,Math.sin(a)*d],[.06,.12,.25],1.4,.5)}
+  const pad=(cx,cz,rr,b)=>{for(let i=0;i<nn(4500);i++){const a=.1+R()*(TAU-.2),d=Math.sqrt(R())*rr*(1+.04*Math.sin(a*14));B=b+d*2;
+      const p=[cx+Math.cos(a)*d,W+.01+.02*d*d/rr,cz+Math.sin(a)*d];pt(p,shade(mix([.08,.28,.1],[.22,.55,.2],d/rr),[0,1,0],[.7,1,.6],.3),1.7)}
+    for(let k=0;k<20;k++){const a=.1+k/20*(TAU-.2);B=b+.3;let prev=[cx,W+.012,cz];for(let s=1;s<=8;s++){const d=s/8*rr;const q=[cx+Math.cos(a)*d,W+.012+.02*d*d/rr,cz+Math.sin(a)*d];ln(prev,q,[.45,.8,.35],.18);prev=q}}
+    let prev=null;for(let i=0;i<=80;i++){const a=.1+i/80*(TAU-.2),d=rr*(1+.04*Math.sin(a*14)),q=[cx+Math.cos(a)*d,W+.03,cz+Math.sin(a)*d];B=b+1;if(prev)ln(prev,q,[.5,.85,.4],.3);prev=q}};
+  pad(.5,.3,.42,b0+.2);pad(-.6,-.2,.5,b0+.4);pad(.15,-.7,.32,b0+.6);
+  tube(bow([0,W,0],[0,-.12,0],.04,[1,0,0]),.014,.012,t=>mix([.15,.35,.12],[.35,.6,.25],t),b0+.6,1,1600,.2);
+  const C=[0,-.1,0];
+  for(let i=0;i<nn(1800);i++){const a=R()*TAU,d=Math.sqrt(R())*.07;B=b0+2;const h=Math.hypot(Math.cos(a)*d,0)<.02?.0:.0;
+    pt(add(C,[Math.cos(a)*d,.06-d*d*2,Math.sin(a)*d]),mix([.75,.85,.2],[.95,.85,.3],d/.07),1.6)}   // seed pod top
+  for(let k=0;k<17;k++){const a=k*2.39996,d=Math.sqrt(k/17)*.055;B=b0+2.4;const q=add(C,[Math.cos(a)*d,.061-d*d*2,Math.sin(a)*d]);for(let h=0;h<nn(20);h++)pt(add(q,sc(ball(),.004)),[.3,.35,.05],1.5)}
+  for(let i=0;i<nn(800);i++){const t=R(),a=R()*TAU,r=.07*(1-t*.3);B=b0+1.9;pt(add(C,[Math.cos(a)*r,.06-t*.08,Math.sin(a)*r]),[.6,.75,.2],1.5)}
+  for(let k=0;k<70;k++){const a=k/70*TAU,rd=radial(a);filament(t=>add(add(C,sc(rd,.07+t*.05)),[0,.02+t*.05-t*t*.03,0]),[1,.85,.5],[1,.75,.15],b0+2.6,.8,8,.005,5)}
+  const rings=[[8,.32,.2,.65],[10,.62,.23,.4],[12,.98,.26,0],[12,1.35,.24,-.2]];
+  rings.forEach(([n,tilt,len,lift],ri)=>{for(let j=0;j<n;j++){const a=j*TAU/n+ri*.3,rd=radial(a);
+    ribbon({p:add(C,add(sc(rd,.07),[0,-.03,0])),d:add(sc(Y,Math.cos(tilt)),sc(rd,Math.sin(tilt))),s:tangent(a),len,N:36,
+      b:b0+1.7+(3-ri)*.5,bt:1.5,n:1500,w:t=>.075*Math.pow(Math.sin(Math.PI*Math.pow(t,.75)),.8),
+      bend:t=>lift*1.2+.5*t*t,cup:1.3,wave:.02,wf:10,
+      col:(t,u)=>mix([1,.96,.9],[1,.32,.6],Math.pow(t,1.6)*.9+Math.abs(u)*.15),edge:[1,.75,.88],spec:[1,1,1],sk:.6,
+      vein:9,vc:[1,.6,.8],vs:3.5,dew:.25,hc:[1,.4,.7]})}});
+}
+
+function sunflower(b0=0){
+  const stem=tube(bow([0,GROUND,0],[0,-.08,-.04],.06,[1,0,0]),.025,.02,t=>mix([.12,.3,.08],[.3,.55,.15],t),b0,1.2,4000,.5);
+  for(const[t,a]of[[.3,.5],[.5,3.5],[.68,1.9]]){const p=stem(t),d=nrm(add(radial(a),[0,.5,0]));
+    leaf(p,d,tangent(a),.32,.13,b0+.5+t,{n:2600,w:t=>.13*Math.pow(Math.sin(Math.PI*Math.pow(t,.55)),.7),wave:.08,wf:90,vein:8,bend:t=>-1.1*t})}
+  inside(place([0,0,0],1,0,1.15),()=>{
+    const RD=.13,n=nn(3200);
+    for(let i=0;i<n;i++){const f=i/n,r=RD*Math.sqrt(f),a=i*2.39996;B=b0+1.6+f*1.8;
+      const p=[Math.cos(a)*r,.025*(1-f),Math.sin(a)*r];
+      const c=f<.08?[.35,.45,.1]:mix([.25,.12,.04],[.6,.3,.05],sm(.5,1,f));pt(p,shade(c,nrm([p[0]*2,1,p[2]*2]),[1,.8,.4],.4),1.9);
+      if(f>.7&&R()<.25){B+=.4;pt(add(p,[0,.004,0]),[1,.75,.2],1.3)}}
+    for(let ring=0;ring<2;ring++)for(let j=0;j<21;j++){const a=j*TAU/21+ring*TAU/42,rd=radial(a);
+      ribbon({p:add(sc(rd,RD*.97),[0,-ring*.006,0]),d:add(rd,[0,.12-ring*.1,0]),s:tangent(a),len:.19+R()*.03-ring*.01,N:30,
+        b:b0+1.4+ring*.2+R()*.3,bt:1.3,n:900,w:t=>.032*Math.pow(Math.sin(Math.PI*Math.pow(t,.6)),.8),
+        bend:t=>(R()-.5)*.6-.3*t,twist:t=>(R()-.5)*1.2,cup:.35,wave:.05,wf:12,
+        col:(t,u)=>mix([1,.62,.02],[1,.82,.15],t*.7+Math.abs(u)*.3),edge:[1,.92,.45],spec:[1,1,.8],sk:.55,vein:4,vc:[1,.7,.2],vs:3.5,dew:.12,hc:[1,.7,.1]})}
+    for(let j=0;j<26;j++){const a=j*TAU/26,rd=radial(a);
+      ribbon({p:add(sc(rd,RD*.85),[0,-.03,0]),d:add(rd,[0,-.5,0]),s:tangent(a),len:.07,N:16,b:b0+1.2,bt:.6,n:260,
+        w:t=>.02*Math.sin(Math.PI*Math.pow(t,.5)),bend:t=>1.2*t,cup:.3,col:t=>mix([.12,.3,.06],[.3,.55,.15],t),edge:[.45,.8,.3],haze:1,hairs:1})}
+    for(let i=0;i<nn(1200);i++){const a=R()*TAU,r=Math.sqrt(R())*RD*.95;B=b0+1.2;pt([Math.cos(a)*r,-.035-.03*(1-r/RD),Math.sin(a)*r],[.15,.35,.08],1.6)}
+  });
+}
+
+function lavender(b0=0){
+  for(let s=0;s<7;s++){const a=s/7*TAU+R()*.5,lean=.08+R()*.22,h=.95+R()*.5,top=[Math.cos(a)*lean,GROUND+h+.6*R(),Math.sin(a)*lean];
+    const bb=b0+s*.18,stem=tube(bow([0,GROUND,0],top,.03,radial(a+1.5)),.006,.004,t=>mix([.2,.32,.2],[.4,.55,.38],t),bb,1.3,900);
+    const d=nrm(sub(top,stem(.9))),W=14;
+    for(let w=0;w<W;w++){const t=w/(W-1),c=add(top,sc(d,t*.32)),k=Math.round(9-5*t),rr=.022*(1-.55*t);
+      for(let f=0;f<k;f++){const fa=f/k*TAU+w*.7,[u,v]=basis(d),out=nrm(add(sc(u,Math.cos(fa)),sc(v,Math.sin(fa)))),q=add(c,sc(out,rr)),fb=bb+1.3+t*1.5;
+        B=fb;for(let i=0;i<nn(28);i++)pt(add(q,sc(ball(),.007)),mix([.32,.2,.55],[.45,.3,.7],R()),1.5);   // calyx
+        if(R()<.75-t*.3){const pq=add(q,sc(out,.008));B=fb+.4;
+          for(let p=0;p<4;p++){const pa=p*TAU/4,pd=nrm(add(out,sc(add(sc(u,Math.cos(pa)),sc(v,Math.sin(pa))),.8)));
+            for(let i=0;i<nn(16);i++){const r=R()*.008;pt(add(pq,sc(pd,r)),shade(mix([.55,.4,.95],[.75,.6,1],r/.008),pd,[1,.9,1],.5),1.4)}}
+          glow(pq,[.6,.35,1],7,.06)}}}
+    for(let l=0;l<4;l++){const t=.05+l*.08,la=a+l*1.9,p=stem(t);leaf(p,nrm(add(radial(la),[0,2.2,0])),tangent(la),.22,.012,bb+.3,{n:300,vein:0,wave:0,col:t=>mix([.25,.38,.3],[.5,.62,.5],t),edge:[.6,.75,.6]})}}
+}
+
+const FL=[
+  {id:'rose',name:'Rose',dot:'#ff2a4a',fn:rose,cam:[.08,1.45]},
+  {id:'lily',name:'Lily',dot:'#ff8fc4',fn:lily,cam:[.1,1.6]},
+  {id:'spider',name:'Spider lily',dot:'#ff1a1a',fn:spiderLily,cam:[.12,1.7]},
+  {id:'sakura',name:'Sakura',dot:'#ffc1d9',fn:sakura,cam:[.25,3.9]},
+  {id:'tulip',name:'Tulip',dot:'#ff5a2a',fn:tulip,cam:[.06,1.3]},
+  {id:'lotus',name:'Lotus',dot:'#ff9ccf',fn:lotus,cam:[-.45,2.4]},
+  {id:'sunflower',name:'Sunflower',dot:'#ffc21a',fn:sunflower,cam:[0,1.6]},
+  {id:'lavender',name:'Lavender',dot:'#a98bff',fn:lavender,cam:[-.4,2.3]},
+];
+
+// ---------- the living garden ----------
+function garden(){
+  const kinds=[rose,lily,spiderLily,tulip,sunflower,lavender,rose,tulip,spiderLily,lily];
+  const spots=[];
+  for(let tries=0;spots.length<78&&tries<8000;tries++){const x=(R()-.5)*6.4,z=-2.8+R()*4.4;if(spots.some(s=>Math.hypot(s[0]-x,s[1]-z)<.36))continue;spots.push([x,z])}
+  spots.sort((a,b)=>a[1]-b[1]);
+  for(const[x,z]of spots){
+    const near=z>-.8&&Math.abs(x)<2.6,s=.55+R()*.4,fn=kinds[Math.floor(R()*kinds.length)];
+    DENS=near?.17:.07;BLUR=z<-1.9;
+    inside(place([x,GROUND*(1-s),z],s,R()*TAU),()=>fn(.4+R()*2.5+(2-z)*.3));
+  }
+  BLUR=true;DENS=.05;
+  for(let i=0;i<30;i++){const x=(R()-.5)*9,z=-4.5-R()*3,s=.5+R()*.4;inside(place([x,GROUND*(1-s),z],s,R()*TAU),()=>[rose,sunflower,lavender,tulip][i%4](2+R()*3))}
+  BLUR=false;DENS=1;
+  for(let i=0;i<9000;i++){const x=(R()-.5)*9,z=-4+R()*6,h=.08+R()*.25,lean=(R()-.5)*.1;B=R()*1.5;   // grass
+    ln([x,GROUND,z],[x+lean,GROUND+h,z+lean*.5],mix([.08,.3,.08],[.3,.6,.2],R()),.22)}
+  for(let i=0;i<500;i++){B=3+R()*4;pt([(R()-.5)*7,GROUND+R()*3.4,-3+R()*4.5],mix([1,.8,.35],[1,.95,.6],R()),2+R()*1.5,-1)}  // fireflies
+  for(let i=0;i<260;i++){B=4+R()*3;pt([(R()-.5)*7,GROUND+R()*3.4,-3+R()*4.5],mix([1,.6,.75],[1,.85,.9],R()),1.8+R(),-2)}  // drifting petals
+  for(let i=0;i<40;i++){B=1+R()*3;glow([(R()-.5)*9,GROUND+.1+R()*.3,-4+R()*5],[.25,.35,.6],60+R()*60,.025)}  // ground mist
+}
+FL.push({id:'garden',name:'Garden',dot:'#7dffb0',fn:garden,cam:[-.75,3.7],wide:true});
+
+// ---------- GPU ----------
+const cv=document.getElementById('c'),gl=cv.getContext('webgl',{antialias:true,alpha:false});
+if(!gl){document.getElementById('load').textContent='This page needs WebGL, which this browser has turned off.';throw 0}
+const VS=`attribute vec3 aP;attribute vec4 aC;attribute vec2 aS;attribute float aB;
+uniform mat4 uVP;uniform float uT,uPx;varying vec4 vC;
+void main(){vec3 p=aP;float al=aC.a,tw;
+  if(al<0.){float sp=.05+.1*fract(aS.y*7.31);
+    if(al<-1.5){float yy=mod(p.y+1.6-uT*sp*1.5,3.4);p.y=yy-1.6;p.x+=sin(uT*.7+aS.y*30.)*.25;p.z+=cos(uT*.5+aS.y*17.)*.2;al=.85*smoothstep(0.,.3,yy)*smoothstep(3.4,2.8,yy);tw=1.;}
+    else{float yy=mod(p.y+1.6+uT*sp,3.4);p.y=yy-1.6;p.x+=sin(uT*.6+aS.y*20.)*.18;p.z+=cos(uT*.5+aS.y*13.)*.14;al=smoothstep(0.,.4,yy)*smoothstep(3.4,2.4,yy);tw=.25+.75*abs(sin(uT*1.9+aS.y*40.));}}
+  else{float h=max(p.y+1.6,0.)*.6;p.x+=sin(uT*.9+p.y*.9+p.z*.7)*.014*h*h;p.z+=cos(uT*.7+p.x*.7)*.011*h*h;tw=.85+.15*sin(uT*1.7+aS.y*6.283);}
+  vec4 c=uVP*vec4(p,1.);gl_Position=c;
+  float g=clamp((uT-aB)/.55,0.,1.);
+  gl_PointSize=aS.x*uPx/c.w*g*(1.+.7*sin(g*3.1416));
+  float fog=clamp(1.25-(c.w-2.)*.09,.3,1.);
+  vC=vec4(aC.rgb*fog+(1.-g)*vec3(.6,.45,.45),al*tw*g);}`;
+const FS=`precision mediump float;varying vec4 vC;uniform float uK;
+void main(){float a=1.;if(uK>1.5){float d=length(gl_PointCoord-.5);a=max(0.,1.-d*2.);a*=a;}else if(uK>.5){float d=length(gl_PointCoord-.5);if(d>.5)discard;a=smoothstep(.5,.3,d);}
+  if(vC.a*a<.003)discard;gl_FragColor=vec4(vC.rgb,vC.a*a);}`;
+const sh=(t,s)=>{const o=gl.createShader(t);gl.shaderSource(o,s);gl.compileShader(o);if(!gl.getShaderParameter(o,gl.COMPILE_STATUS))console.error(gl.getShaderInfoLog(o));return o};
+const pg=gl.createProgram();gl.attachShader(pg,sh(gl.VERTEX_SHADER,VS));gl.attachShader(pg,sh(gl.FRAGMENT_SHADER,FS));gl.linkProgram(pg);gl.useProgram(pg);
+const U={};for(const k of['uVP','uT','uPx','uK'])U[k]=gl.getUniformLocation(pg,k);
+const A=['aP','aC','aS','aB'].map(k=>gl.getAttribLocation(pg,k));
+const buf=a=>{const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(a),gl.STATIC_DRAW);return{b,n:a.length/10}};
+const bind=b=>{gl.bindBuffer(gl.ARRAY_BUFFER,b);[[0,3,0],[1,4,12],[2,2,28],[3,1,36]].forEach(([i,n,o])=>{gl.enableVertexAttribArray(A[i]);gl.vertexAttribPointer(A[i],n,gl.FLOAT,false,40,o)})};
+// sky: stars once
+S=[];L=[];G=[];seed=99;
+for(let i=0;i<1800;i++){const a=R()*TAU,e=.05+R()*1.3,d=40;B=R()*2;pt([Math.cos(a)*Math.cos(e)*d,Math.sin(e)*d-6,Math.sin(a)*Math.cos(e)*d],mix([.7,.75,1],[1,.9,.85],R()),5+R()*9,.55)}
+const SKY=buf(S);
+const cache={};
+function build(f){if(cache[f.id])return cache[f.id];S=[];L=[];G=[];B=0;DENS=1;BLUR=false;XF=null;seed=1234+f.id.length*977;
+  f.fn(0);
+  if(!f.wide){for(let i=0;i<140;i++){B=3+R()*4;pt([(R()-.5)*2.4,GROUND+R()*3.4,(R()-.5)*1.6],mix([1,.8,.35],[1,.95,.6],R()),2+R()*1.5,-1)}}
+  return cache[f.id]={S:buf(S),L:buf(L),G:buf(G),count:S.length/10+L.length/10+G.length/10};
+}
+
+// ---------- camera ----------
+const persp=(fov,asp,n,f)=>{const t=1/Math.tan(fov/2);return[t/asp,0,0,0,0,t,0,0,0,0,(f+n)/(n-f),-1,0,0,2*f*n/(n-f),0]};
+const look=(e,c)=>{const z=nrm(sub(e,c)),x=nrm(crs(Y,z)),y=crs(z,x);return[x[0],y[0],z[0],0,x[1],y[1],z[1],0,x[2],y[2],z[2],0,-dot(x,e),-dot(y,e),-dot(z,e),1]};
+const mm=(a,b)=>{const o=new Array(16);for(let i=0;i<4;i++)for(let j=0;j<4;j++){let s=0;for(let k=0;k<4;k++)s+=a[k*4+j]*b[i*4+k];o[i*4+j]=s}return o};
+
+// ---------- state + UI ----------
+const $=i=>document.getElementById(i);
+const q=new URLSearchParams(location.search);
+let cur=FL[0],t0=performance.now(),paused=false,pausedAt=0,yawU=0,pitchU=0,zoom=1,lastTouch=-1e9,dpr=1;
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const now=()=>((paused?pausedAt:performance.now())-t0)/1000+(+q.get('t')||0);
+function start(f){
+  $('load').style.opacity=1;$('load').textContent=f.wide?'the garden is growing…':'growing…';
+  requestAnimationFrame(()=>setTimeout(()=>{build(f);cur=f;t0=performance.now();paused=false;$('load').style.opacity=0;
+    document.documentElement.style.setProperty('--acc',f.dot);
+    document.querySelectorAll('.pill').forEach(p=>p.setAttribute('aria-pressed',p.dataset.m===f.id));
+    if($('code').classList.contains('open'))showCode()},30));
+}
+$('pills').innerHTML=FL.map(f=>`<button class="pill" data-m="${f.id}" aria-pressed="false" style="--c:${f.dot}"><i></i>${f.name}</button>`).join('');
+$('pills').addEventListener('click',e=>{const b=e.target.closest('.pill');if(b)start(FL.find(f=>f.id===b.dataset.m))});
+$('bReplay').onclick=()=>{t0=performance.now();paused=false};
+const toggleUI=()=>document.body.classList.toggle('bare');
+$('bHide').onclick=toggleUI;$('show').onclick=toggleUI;
+let tt=0;const toast=m=>{const t=$('toast');t.textContent=m;t.style.opacity=1;clearTimeout(tt);tt=setTimeout(()=>t.style.opacity=0,1600)};
+$('bFull').onclick=()=>{try{const p=document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen();p&&p.catch(()=>toast('Fullscreen is blocked here'))}catch(e){toast('Fullscreen is blocked here')}};
+let typer=0;
+function showCode(){const src=cur.fn.toString(),el=$('src');$('codeName').textContent=cur.id+'.js';clearInterval(typer);
+  if(reduce){el.textContent=src;return}let i=0;
+  typer=setInterval(()=>{i=Math.min(src.length,i+18);el.textContent=src.slice(0,i);const c=document.createElement('span');c.className='caret';el.appendChild(c);el.scrollTop=el.scrollHeight;if(i>=src.length)clearInterval(typer)},16)}
+$('bCode').onclick=()=>{const c=$('code');c.classList.toggle('open');if(c.classList.contains('open'))showCode()};
+$('bClose').onclick=()=>$('code').classList.remove('open');
+$('bCopy').onclick=()=>{(navigator.clipboard?navigator.clipboard.writeText(cur.fn.toString()):Promise.reject()).then(()=>toast('Code copied'),()=>toast('Copy is blocked here, select the text instead'))};
+addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;
+  if(e.key==='h'||e.key==='H')toggleUI();
+  else if(e.key===' '){e.preventDefault();if(paused){t0+=performance.now()-pausedAt;paused=false}else{pausedAt=performance.now();paused=true}}
+  else if(e.key==='r'||e.key==='R'){t0=performance.now();paused=false}
+  else if(e.key==='ArrowRight'||e.key==='ArrowLeft'){const i=FL.indexOf(cur),n=FL.length;start(FL[(i+(e.key==='ArrowRight'?1:n-1))%n])}});
+let down=null;
+cv.addEventListener('pointerdown',e=>{down={x:e.clientX,y:e.clientY};cv.setPointerCapture(e.pointerId)});
+cv.addEventListener('pointermove',e=>{if(!down)return;yawU-=(e.clientX-down.x)*.006;pitchU=Math.max(-.5,Math.min(.9,pitchU+(e.clientY-down.y)*.004));down={x:e.clientX,y:e.clientY};lastTouch=performance.now()});
+cv.addEventListener('pointerup',()=>down=null);
+cv.addEventListener('wheel',e=>{e.preventDefault();zoom=Math.max(.4,Math.min(2.6,zoom*Math.exp(e.deltaY*.001)))},{passive:false});
+const resize=()=>{dpr=Math.min(devicePixelRatio||1,2);cv.width=innerWidth*dpr;cv.height=innerHeight*dpr;gl.viewport(0,0,cv.width,cv.height)};
+addEventListener('resize',resize);resize();
+gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);gl.enable(gl.BLEND);
+
+let drift=0,last=performance.now();
+function frame(){
+  const n=performance.now(),dt=Math.min(.05,(n-last)/1000);last=n;const t=now();
+  if(!reduce&&!paused&&n-lastTouch>2500)drift+=dt;
+  const[hy,hd]=cur.cam,e=sm(0,6,t);
+  const ty=cur.wide?hy:mix([-.95,0,0],[hy,0,0],e)[0],d=(cur.wide?hd*(1.35-.35*e):mix([3.2,0,0],[hd,0,0],e)[0])*zoom;
+  const yaw=yawU+.35*Math.sin(drift*.12),pitch=Math.max(-.2,Math.min(1.3,(cur.wide?.22:.08+.22*e)+pitchU));
+  const asp=cv.width/cv.height,fov=asp<.8?1:.68,dd=d*(asp<.8?1.1:1);
+  const eye=[Math.sin(yaw)*Math.cos(pitch)*dd,ty+Math.sin(pitch)*dd,Math.cos(yaw)*Math.cos(pitch)*dd];
+  gl.uniformMatrix4fv(U.uVP,false,mm(persp(fov,asp,.02,120),look(eye,[0,ty,0])));
+  gl.uniform1f(U.uT,t);gl.uniform1f(U.uPx,cv.height/800*2.5);
+  gl.clearColor(.012,.008,.03,1);gl.depthMask(true);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+  const g=cache[cur.id];
+  gl.depthMask(false);gl.blendFunc(gl.SRC_ALPHA,gl.ONE);gl.uniform1f(U.uK,1);bind(SKY.b);gl.drawArrays(gl.POINTS,0,SKY.n);
+  if(g){
+    gl.depthMask(true);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.uniform1f(U.uK,1);bind(g.S.b);gl.drawArrays(gl.POINTS,0,g.S.n);
+    gl.depthMask(false);gl.blendFunc(gl.SRC_ALPHA,gl.ONE);gl.uniform1f(U.uK,0);bind(g.L.b);gl.drawArrays(gl.LINES,0,g.L.n);
+    gl.uniform1f(U.uK,2);bind(g.G.b);gl.drawArrays(gl.POINTS,0,g.G.n);
+  }
+  const msg=$('msg').value.trim(),cap=$('cap');if(cap.textContent!==msg)cap.textContent=msg;cap.classList.toggle('on',!!msg&&t>5);
+  requestAnimationFrame(frame);
+}
+start(FL.find(f=>f.id===q.get('f'))||FL[0]);
+requestAnimationFrame(frame);
+}
+
+</script>
+</body>
+</html>
